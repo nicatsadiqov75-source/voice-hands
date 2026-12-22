@@ -1,0 +1,46 @@
+{
+  "owner": "Alex",
+  "owner_note": "Alex — the owner. Address him informally.",
+  "default_profile": "main",
+  "chrome_profiles": {
+    "main": "Default",
+    "work": "Profile 1"
+  },
+  "profiles_note": "Main Chrome profile — main. Other: work.",
+  "places": {
+    "мой сайт|my site|сайт": [
+      "https://example.com",
+      [
+        "Example"
+      ]
+    ],
+    "работа|crm|срм": [
+      "https://crm.example.com",
+      [
+        "CRM"
+      ]
+    ]
+  },
+  "stt_hint": "example.com",
+  "pronounce": {
+    "example": "экзампл"
+  },
+  "prompt": "«мой сайт» = example.com.",
+  "whatsapp_aliases": {
+    "жена": "Anna",
+    "шеф": "Boss"
+  },
+  "notify_from": [
+    "Anna"
+  ],
+  "brief_time": "09:00",
+  "modes": {
+    "рабочий": [
+      "почту",
+      "ватсап"
+    ],
+    "отдыха": [
+      "ютуб"
+    ]
+  }
+}

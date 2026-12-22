@@ -1,0 +1,4 @@
+# Optional: Azerbaijani (Whisper large-v3-turbo). Fast on an NVIDIA GPU, works on CPU (slower).
+faster-whisper
+nvidia-cublas-cu12
+nvidia-cudnn-cu12==9.*

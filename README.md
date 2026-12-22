@@ -1,0 +1,86 @@
+# Voice Hands
+
+**Голосом управлять компьютером на Windows: без кнопок, на подписке Claude.**
+**Hands-free voice control of a Windows PC with Claude. Russian 🇷🇺 · Azerbaijani 🇦🇿**
+
+[Русский](#русский) · [English](#english) · [Azərbaycanca](#azərbaycanca) · [Установка / Install](INSTALL.md)
+
+---
+
+## Русский
+
+Говоришь «Клод, …» или «Брат, …» и что сделать. Компьютер делает это сам, кнопку нажимать не нужно.
+
+> «Клод, открой ютуб» · «Брат, включи что-нибудь под настроение» · «Клод, напиши Камрану, что опоздаю на десять минут» · «Клод, прочитай новые письма» · «Останови музыку»
+
+### Что умеет
+
+| | |
+|---|---|
+| **Мгновенно (0,1–0,4 с), без ИИ** | сайты и программы, YouTube, пауза и перемотка, громкость, яркость, окна, скриншот, таймеры и напоминания, погода, курс валют, калькулятор, заметки, список покупок, время в других городах, заряд, диск, интернет |
+| **Сложное делает Claude** | видит экран, нажимает, печатает, читает почту и чаты, выполняет задачи из нескольких шагов. Первый шаг начинается сразу, пока Claude думает над остальным |
+| **Сообщения WhatsApp** | помнит всю записную книжку, понимает «напиши Камрану Иш» и «последние цифры 4567». Сначала читает черновик вслух, отправляет только после «отправь». Можно поправить голосом: «стой, не пятнадцать, а двадцать», «тот же текст, но Рашаду», «прочитай черновик», «пока не отправляй» |
+| **Музыка под настроение** | «включи что-нибудь весёлое / спокойное / в дорогу / на турецком». Если не сказал, спросит настроение. Берёт настоящие хиты из проверенной библиотеки и не повторяется. «Другое», «не то», «останови», «тише» работают даже поверх громкой песни |
+| **Знает твой голос** | сам запоминает голос владельца по первым командам. Телевизор, гости и видео его не запустят. «Забудь мой голос» — начать заново |
+| **Слышит лучше** | второй распознаватель перепроверяет сомнительные фразы и названия. Ошибку можно поправить голосом: «не Вюрсель, а Vercel», он запомнит |
+| **Память и обучение** | помнит прошлые разговоры и факты о тебе. Команду, которую ты повторяешь, учит и потом делает мгновенно. «Не то» — забыть |
+| **Главный — ты** | взял мышь или клавиатуру — он останавливается, «продолжай» — продолжает. F9 или «стоп» — экстренная остановка |
+| **Азербайджанский** | язык определяется сам, отвечает по-азербайджански («Klod», «Qardaş») |
+
+Распознавание речи (GigaAM v4), голос (Silero), отпечаток голоса и вторая проверка (Whisper) работают на твоём компьютере. В интернет уходят только запросы к Claude, погода, курс, поиск музыки и (если включён азербайджанский) озвучка азербайджанских ответов.
+
+### Установка коротко
+
+Нужно: Windows 10/11 · Python 3.12 · Node.js · [Claude Code](https://claude.com/claude-code) с входом в подписку Claude.
+
+1. Скачай проект: зелёная кнопка **Code → Download ZIP** вверху страницы, распакуй.
+2. Запусти `install.bat`.
+3. Открой `personal.json` и впиши своё имя, профили Chrome и свои сайты.
+4. Запусти `start.bat`, подожди ~30 секунд и скажи: «Клод, открой ютуб».
+
+Подробно, с голосом, WhatsApp и телефоном: **[INSTALL.md](INSTALL.md)**.
+
+### Важно
+
+- Это личный проект, а не готовый продукт. Команды на русском и азербайджанском.
+- Помощник управляет твоим компьютером. Сообщения уходят только после твоего «отправь», но следи за тем, что он делает.
+- Твои данные (контакты, голос, разговоры, `personal.json`) остаются только на твоём компьютере и в репозиторий не попадают (`.gitignore`).
+
+---
+
+## English
+
+Say a wake word («Клод» / “Claude”, «Брат») and a command; the PC does it. No push-to-talk. Commands are in Russian or Azerbaijani.
+
+**Features**
+- **Instant local skills (0.1–0.4 s, no LLM):** apps and sites, YouTube, media keys, volume, brightness, windows, screenshots, timers and reminders, weather, currency rates, calculator, notes, shopping list, world clock, battery, disk, network.
+- **Claude Code does the rest** (Haiku, on your Claude subscription, no API key). An MCP server of “hands” (UI Automation + OCR) lets it see the screen, click, type, read mail and chats. The first safe step of a multi-step request starts immediately.
+- **WhatsApp messages** through a local WhatsApp bridge: it learns your whole address book, finds people by name, surname or the last digits of a number, reads the draft aloud and sends only after you say “send”. You can fix the draft by voice.
+- **Music by mood:** asks how you feel and plays a real hit from a checked library (178 songs: Turkish, Azerbaijani, Russian, English), never the same one twice. “Stop”, “quieter” and “something else” work over loud music.
+- **Voice lock:** learns the owner's voice from the first commands; TV, guests and videos cannot trigger it.
+- **Better hearing:** a second recogniser (Whisper) re-checks doubtful phrases; “not X, but Y” teaches it a word.
+- **Memory and learning:** remembers past conversations and facts about you, turns repeated requests into instant macros.
+- **You stay in charge:** touch the mouse or keyboard and it pauses. F9 is an emergency stop.
+
+Speech recognition (GigaAM v4), speech output (Silero), voiceprint (WeSpeaker) and Whisper run locally.
+
+**Install:** Windows 10/11, Python 3.12, Node.js and Claude Code (`npm i -g @anthropic-ai/claude-code`, then log in with `claude`). Run `install.bat`, edit `personal.json`, run `start.bat`. Details: [INSTALL.md](INSTALL.md).
+
+---
+
+## Azərbaycanca
+
+«Klod, …» və ya «Qardaş, …» deyib əmri söyləyirsən, kompüter özü edir. Düymə basmağa ehtiyac yoxdur.
+
+- **Dərhal, süni intellektsiz:** sayt və proqramlar, YouTube, səs, parlaqlıq, pəncərələr, ekran şəkli, taymer, xatırlatma, hava, valyuta məzənnəsi, kalkulyator, qeydlər.
+- **Çətin işləri Claude edir:** ekranı görür, düymələri basır, yazır, poçtu və çatları oxuyur.
+- **WhatsApp:** bütün kontaktlarını tanıyır, qaralamanı səsli oxuyur, yalnız «göndər» deyəndən sonra göndərir.
+- **Əhvala görə musiqi:** əhvalını soruşur və yoxlanılmış kitabxanadan əsl hit qoşur.
+- **Sənin səsini tanıyır:** televizor və qonaqlar onu işə sala bilməz.
+- **Sən idarə edirsən:** siçana və ya klaviaturaya toxunsan, dayanır.
+
+**Quraşdırma:** Windows 10/11, Python 3.12, Node.js, Claude Code. Sonra `install.bat` → `personal.json` faylını doldur → `start.bat`. Ətraflı: [INSTALL.md](INSTALL.md).
+
+---
+
+MIT License.

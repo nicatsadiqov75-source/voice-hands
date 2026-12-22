@@ -1,0 +1,27 @@
+numpy
+sounddevice
+onnx-asr[cpu,hub]
+onnxruntime
+uiautomation
+keyboard
+psutil
+pywin32
+pillow
+mcp
+edge-tts
+pycaw
+comtypes
+tzdata
+winrt-runtime
+winrt-Windows.Foundation
+winrt-Windows.Foundation.Collections
+winrt-Windows.Globalization
+winrt-Windows.Graphics.Imaging
+winrt-Windows.Media.Ocr
+winrt-Windows.Storage.Streams
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+scipy
+sherpa-onnx
+pymorphy3
+num2words
