@@ -30,6 +30,9 @@
 | **Главный — ты** | взял мышь или клавиатуру — он останавливается, «продолжай» — продолжает. F9 или «стоп» — экстренная остановка |
 | **Азербайджанский и английский** | язык определяется сам, отвечает на том же языке («Klod», «Qardaş», «Hey Claude») |
 | **Подключения** | кнопка «Подключения» на панели: дать помощнику MCP-серверы и коннекторы Claude Code (Gmail, Notion, Figma…), MCP из Codex, свои MCP-серверы, скиллы и плагины |
+| **Видит и рисует** | видит экран картинкой (игры, фото, холсты); «покажи, куда нажать» — рисует круги, стрелки и подписи поверх экрана, ничего не нажимая; «убери пометки» |
+| **Камера** | «посмотри на меня», «что у меня в руках», «нарисуй меня в Paint» — рисует мышью сам |
+| **Как Skydive, но бесплатно** | клавиша Ctrl+Alt+Space — говори без «Клод»; стоп F9 или Esc два раза; видимая скорость мыши (fast/balanced/deliberate); скрытые приложения, которые он не видит |
 | **Настройки без JSON** | кнопка «Настройки»: имя, голоса, профили Chrome, свои сайты, режимы, имена в WhatsApp, время утренней сводки |
 | **Утренняя сводка** | «Доброе утро» / «что у меня сегодня»: погода, курс, WhatsApp, напоминания, а с подключёнными Gmail и Календарём — встречи и важные письма |
 | **Почта и календарь голосом** | «поставь встречу с Рашадом завтра в три», «что пришло на почту», «напиши письмо…» (письмо — только черновиком) |
@@ -69,6 +72,7 @@ Say a wake word (“Claude”, “Hey Claude”, «Клод», «Брат») and
 - **Music by mood:** asks how you feel and plays a real hit from a checked library (178 songs: Turkish, Azerbaijani, Russian, English), never the same one twice. “Stop”, “quieter” and “something else” work over loud music.
 - **Voice lock:** learns the owner's voice from the first commands; TV, guests and videos cannot trigger it.
 - **Connections window:** give the assistant your Claude Code MCP servers and claude.ai connectors (Gmail, Notion, Figma…), Codex MCP servers, your own MCP servers, and Claude Code skills and plugins. Button “Подключения” on the panel or say “open connections”.
+- **Sees and draws:** a picture of the screen for games/photos/canvases; “show me where to click” draws circles, arrows and notes on top of the screen without clicking; **webcam** (“look at me”, “draw me in Paint” — it draws with the mouse); a **listen key** (Ctrl+Alt+Space), **Esc Esc** to stop, visible **mouse speed**, and **hidden apps** it never sees.
 - **Settings window** (no JSON editing), **morning brief** with calendar and mail (via connectors), **mail & calendar by voice** (emails only as drafts), **one-phrase modes**, a **first-run voice tour**, **“Claude, update yourself”** from GitHub, a **nightly self-test**, and protection against starting two copies.
 - **Start-up self-check:** 45 s after start it tells you plainly if the microphone, Claude Code, the internet or the voice is not working.
 - **Better hearing:** a second recogniser (Whisper) re-checks doubtful phrases; “not X, but Y” teaches it a word.

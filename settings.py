@@ -158,6 +158,21 @@ def window(parent=None, on_save=None) -> None:
     label("Утренняя сводка", "Время (ЧЧ:ММ): после него при первом действии помощник скажет сводку. «Доброе утро» — в любое время.")
     e_brief = entry(d.get("brief_time", "09:00"))
 
+    label("Мышь и клавиши", "Скорость мыши: fast — мгновенно, balanced — видно движение, deliberate — медленно и наглядно. "
+          "Клавиша «слушай» — нажми и говори без «Клод». Стоп: F9 или Esc два раза.")
+    row3 = tk.Frame(body, bg=BG)
+    row3.pack(fill="x", padx=16, pady=3)
+    v_speed = tk.StringVar(value=d.get("mouse_speed", "fast"))
+    tk.Label(row3, text="Скорость:", bg=BG, fg=FG).pack(side="left")
+    ttk.Combobox(row3, textvariable=v_speed, values=["fast", "balanced", "deliberate"], width=11, state="readonly").pack(side="left", padx=6)
+    tk.Label(row3, text="Клавиша «слушай»:", bg=BG, fg=FG).pack(side="left", padx=(12, 0))
+    e_key = tk.Entry(row3, bg=CARD, fg=FG, insertbackground=FG, bd=0, width=16)
+    e_key.insert(0, d.get("listen_key", "ctrl+alt+space"))
+    e_key.pack(side="left", padx=6, ipady=3)
+
+    label("Скрытые приложения", "Окна с этими словами в названии помощник не видит и не трогает (на снимках они чёрные). Через запятую. Пример: банк, KeePass, 1Password")
+    e_hidden = entry(", ".join(d.get("hidden_apps", [])))
+
     label("Слова для распознавания", "Редкие слова и названия, которые он должен слышать правильно, через запятую.")
     e_hint = entry(d.get("stt_hint", ""))
 
@@ -177,6 +192,8 @@ def window(parent=None, on_save=None) -> None:
             "notify_from": [x.strip() for x in e_notify.get().split(",") if x.strip()],
             "brief_time": e_brief.get().strip() or "09:00",
             "stt_hint": e_hint.get().strip(),
+            "mouse_speed": v_speed.get(), "listen_key": e_key.get().strip() or "ctrl+alt+space",
+            "hidden_apps": [x.strip() for x in e_hidden.get().split(",") if x.strip()],
             "prompt": t_prompt.get("1.0", "end").strip(),
         })
         save(new)

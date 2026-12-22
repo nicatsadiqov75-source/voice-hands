@@ -229,6 +229,7 @@ def early_step(text: str):
         return None
 
 
+OVERLAY: list = [None]       # drawings on top of the screen (overlay.Overlay), made on first use
 BRIEF_HOOK: list = []          # set by main(): fn(local_brief) -> what to say now
 
 
@@ -1306,6 +1307,12 @@ def main() -> None:
             ui("heard", text)
             ui("answer", ob)
             return
+        if re.search(r"^\W*(?:клод\W+|брат\W+)?(?:убери|сотри|очисти|удали)\s+(?:все\s+)?(?:пометки|рисунки|рисунок|стрелки|подсказки)\W*$|"
+                     r"^\W*(?:hey\s+)?(?:claude\W+)?(?:clear|remove)\s+(?:the\s+)?(?:drawings|marks|annotations)\W*$", text, re.I):
+            ui("heard", text)
+            ui("clear_overlay", "")
+            ui("answer", "Пометки убрал." if lang != "en" else "Cleared the drawings.")
+            return
         if re.search(r"^\W*(?:клод\W+|брат\W+)?(?:обновись|обнови\s+себя|проверь\s+обновлени\w*|update\s+yourself|check\s+for\s+updates)\W*$", text, re.I):
             ui("heard", text)
             def upd():
@@ -1673,7 +1680,7 @@ def main() -> None:
         else:
             return
         while True:
-            data, _ = sock.recvfrom(4096)
+            data, _ = sock.recvfrom(65507)
             try:
                 raw = data.decode("utf-8")
                 import abort
@@ -1681,6 +1688,8 @@ def main() -> None:
                     continue
                 if raw.startswith('{"result"'):
                     ui_q.put(("early", json.loads(raw)["result"]))
+                elif raw.startswith('{"overlay"'):
+                    ui_q.put(("overlay", raw))
                 elif raw.startswith('{"draft"'):
                     brain.draft = {**json.loads(raw), "t": time.time()}
                     brain.last_answer = time.time() + 40      # long window to say «отправь»
@@ -1776,6 +1785,29 @@ def main() -> None:
     try:
         import keyboard
         keyboard.add_hotkey(STOP_KEY, lambda: (mouth.stop(), brain.stop()))
+
+        def listen_now():                               # a key instead of «Клод»: the next phrase is for me
+            brain.called = brain.last_answer = time.time()
+            ui("status", "Слушаю…")
+            try:
+                chirp()
+            except Exception:
+                pass
+        import personal as _p
+        keyboard.add_hotkey(_p.get("listen_key", "ctrl+alt+space"), listen_now)
+
+        esc_t = [0.0]
+
+        def on_esc(_e):                                 # Esc twice within 0.6 s = stop, like F9
+            now = time.time()
+            if now - esc_t[0] < 0.6 and (getattr(brain, "busy", False) or getattr(mouth, "busy", False)):
+                mouth.stop()
+                brain.stop()
+                ui("status", "Остановлен (Esc Esc)")
+                esc_t[0] = 0.0
+            else:
+                esc_t[0] = now
+        keyboard.on_press_key("esc", on_esc)
     except Exception as e:
         log(f"hotkey off: {e}")
     try:
@@ -1844,6 +1876,19 @@ def main() -> None:
                 w.bubble_until = time.time() + 120 if hasattr(w, "bubble_until") else 0
                 w.add("answer", f"Черновик: «{d['draft'][:120]}»")
                 continue
+            if kind == "overlay":
+                try:
+                    if OVERLAY[0] is None:
+                        import overlay
+                        OVERLAY[0] = overlay.Overlay(root)
+                    OVERLAY[0].draw(json.loads(text)["overlay"])
+                except Exception as e:
+                    log(f"overlay failed: {e!r}")
+                continue
+            if kind == "clear_overlay":
+                if OVERLAY[0] is not None:
+                    OVERLAY[0].clear()
+                continue
             if kind == "target":
                 if hasattr(w, "fly"):
                     msg = json.loads(text)
@@ -1875,6 +1920,8 @@ def main() -> None:
                     w.set("hear", "Слышу…")
             elif w.state == "hear":
                 w.set("idle", "Распознаю…")
+        if OVERLAY[0] is not None:
+            OVERLAY[0].tick()
         root.after(40, pump)
     pump()
     root.bind_all("<Escape>", lambda e: w.open and w.toggle())

@@ -91,6 +91,8 @@ def _point(ctrl, label: str = "") -> None:
         socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(
             json.dumps(msg).encode(), ("127.0.0.1", 47811))
         time.sleep(0.15)                     # let the character arrive
+        import eyes
+        eyes.glide(r.left + r.width() // 2, r.top + r.height() // 2)   # visible cursor at the chosen speed
     except Exception:
         pass
 
@@ -211,6 +213,9 @@ def screen(max_items: int = 70) -> str:
             nxt = _next_window()
             if nxt:
                 top = auto.ControlFromHandle(nxt)
+        import eyes
+        if eyes.is_hidden(top.Name):
+            return f"Окно {top.Name!r} владелец скрыл от помощника (Настройки → скрытые приложения). Не смотри и не трогай его."
         lines = [f"Окно: {top.Name!r}"]
         if top.ClassName == "Chrome_WidgetWin_1" and (top.Name or "").endswith("Google Chrome"):
             try:
@@ -1010,6 +1015,107 @@ def wa_draft(chat: str, text: str) -> str:
     socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(_j.dumps(msg, ensure_ascii=False).encode("utf-8"),
                                                             ("127.0.0.1", 47811))
     return f"Черновик для {c[1]} готов и НЕ отправлен. Скажи владельцу одной строкой: «{c[1]}: {text}. Отправить?»"
+
+
+# ------------------------------------------------------------------ eyes, camera, drawing (Skydive-like)
+from mcp.server.mcpserver import Image as _Image
+
+
+def _udp(msg: dict) -> None:
+    import json as _j, socket
+    socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(_j.dumps(msg, ensure_ascii=False).encode("utf-8"),
+                                                            ("127.0.0.1", 47811))
+
+
+@mcp.tool()
+def see():
+    """A PICTURE of the whole screen (all monitors), for what screen() can't read: pictures, games, canvases,
+    maps, video, charts, design apps. Coordinates in the picture are what pointer(), draw(space="image") and
+    paint(space="image") take. Windows the owner hid are black."""
+    import eyes
+    data, size = eyes.screen_jpeg()
+    return [_Image(data=data, format="jpeg"), f"Снимок экрана {size} px. Координаты — в пикселях этого снимка."]
+
+
+@mcp.tool()
+def camera():
+    """A photo from the webcam: «посмотри на меня», «как я выгляжу», «что у меня в руках», «нарисуй меня».
+    Describe kindly and briefly. Never store or send the photo anywhere."""
+    import eyes
+    try:
+        return [_Image(data=eyes.camera_jpeg(), format="jpeg"), "Кадр с веб-камеры."]
+    except Exception as e:
+        return f"Камера недоступна: {e}. Скажи владельцу проверить, что камера подключена и не занята другой программой."
+
+
+@mcp.tool()
+def pointer(x: int, y: int, action: str = "click") -> str:
+    """Act at a point of the last see() picture: action = click | double | right | move. For things that have
+    no number in screen() (canvas, game, picture). Prefer numbered clicks when they exist."""
+    import eyes
+    sx, sy = eyes.to_screen(x, y)
+    _vis_point(sx, sy, 40, 40, action)
+    eyes.glide(sx, sy)
+    ctypes.windll.user32.SetCursorPos(sx, sy)
+    time.sleep(0.05)
+    if action == "move":
+        return f"Курсор в ({x},{y})."
+    down, up = (0x0008, 0x0010) if action == "right" else (0x0002, 0x0004)
+    for _ in range(2 if action == "double" else 1):
+        ctypes.windll.user32.mouse_event(down, 0, 0, 0, 0)
+        ctypes.windll.user32.mouse_event(up, 0, 0, 0, 0)
+        time.sleep(0.06)
+    return f"Нажал ({action}) в ({x},{y})."
+
+
+@mcp.tool()
+def draw(shapes: list[dict], clear: bool = False, ttl: int = 0, space: str = "image") -> str:
+    """Draw ON TOP of the screen without touching anything — to SHOW: «покажи, куда нажать», «объясни, что тут»,
+    «нарисуй схему». shapes: {"type": "circle", "x", "y", "r"} | {"type": "rect", "x", "y", "w", "h"} |
+    {"type": "arrow"|"line", "x", "y", "x2", "y2"} | {"type": "text", "x", "y", "text", "size"} |
+    {"type": "path", "points": [[x, y], ...]}; optional "color" (red, green, blue, yellow, orange, white, purple)
+    and "width". space="image" = coordinates of the last see() picture; "screen" = real screen pixels (screen()).
+    clear=True first removes old drawings; ttl = seconds until they vanish (0 = until «убери пометки»)."""
+    import eyes
+    conv = []
+    for s in shapes[:60]:
+        s = dict(s)
+        if space == "image":
+            for kx, ky in (("x", "y"), ("x2", "y2")):
+                if kx in s and ky in s:
+                    s[kx], s[ky] = eyes.to_screen(s[kx], s[ky])
+            for k in ("r", "w", "h"):
+                if k in s:
+                    s[k] = int(s[k] * eyes.VIEW["k"])
+            if "points" in s:
+                s["points"] = [list(eyes.to_screen(p[0], p[1])) for p in s["points"]]
+        conv.append(s)
+    _udp({"overlay": {"shapes": conv, "clear": clear, "ttl": ttl}})
+    return f"Нарисовал поверх экрана: {len(conv)} фигур. Пометки остаются, пока владелец не скажет «убери пометки»." if not ttl else f"Нарисовал {len(conv)} фигур на {ttl} с."
+
+
+@mcp.tool()
+def clear_drawings() -> str:
+    """Remove everything draw() put on the screen."""
+    _udp({"overlay": {"clear": True, "shapes": []}})
+    return "Пометки убраны."
+
+
+@mcp.tool()
+def paint(strokes: list[list[list[float]]], box: list[int], space: str = "image") -> str:
+    """Draw WITH THE MOUSE inside a drawing app (Paint, Excalidraw, Photoshop canvas…): box=[x, y, w, h] is the
+    canvas area (in see() picture coordinates when space="image"); each stroke is a list of [x, y] points in
+    0..1000 inside the box. Choose the pen/colour in the app first (click its tools). For a portrait: outline,
+    then eyes, nose, mouth, hair; 15–60 strokes, smooth curves of 10–40 points each."""
+    import abort, eyes
+    if space == "image":
+        x, y = eyes.to_screen(box[0], box[1])
+        w, h = int(box[2] * eyes.VIEW["k"]), int(box[3] * eyes.VIEW["k"])
+    else:
+        x, y, w, h = box
+    t0 = time.time()
+    n = eyes.strokes((x, y, w, h), strokes, stop=lambda: abort.since(t0))
+    return f"Нарисовал мышью {n} из {len(strokes)} линий." + (" Остановлен владельцем." if n < len(strokes) and abort.since(t0) else "")
 
 
 if __name__ == "__main__":

@@ -25,3 +25,4 @@ scipy
 sherpa-onnx
 pymorphy3
 num2words
+opencv-python-headless>=4.8      # webcam: «посмотри на меня», «нарисуй меня»
