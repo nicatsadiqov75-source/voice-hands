@@ -229,6 +229,14 @@ def early_step(text: str):
         return None
 
 
+VISUAL = re.compile(
+    r"посмотри\s+на\s+меня|глянь\s+на\s+меня|как\s+я\s+выгляж|что\s+у\s+меня\s+в\s+рук|сфо(?:т|то)\w*\s+меня|сфотографир\w*|"
+    r"(?:через|с|по)\s+(?:веб[\s-]?)?камер\w*|видишь\s+меня|"
+    r"покажи\W+(?:где|куда|как|что)\b|где\s+(?:тут|здесь)\s+(?:кнопк|нажать)|куда\s+(?:мне\s+)?нажать|"
+    r"объясни\W+(?:что|как)\s+(?:тут|здесь|на\s+экране)|нарисуй|обведи|подчеркни|отметь\s+на\s+экране|"
+    r"что\s+на\s+(?:картинке|фото|снимке|изображении|видео)|"
+    r"\blook\s+at\s+me|what\s+do\s+i\s+look\s+like|(?:take|snap)\s+a\s+(?:photo|picture|selfie)|webcam|"
+    r"show\s+me\s+(?:where|how)|where\s+(?:do\s+i|should\s+i|to)\s+click|\bdraw\b|\bcircle\s+(?:the|it)", re.I)
 OVERLAY: list = [None]       # drawings on top of the screen (overlay.Overlay), made on first use
 BRIEF_HOOK: list = []          # set by main(): fn(local_brief) -> what to say now
 
@@ -1247,6 +1255,10 @@ def main() -> None:
             ui("ignored", "(busy) " + text); return
         ui("heard", text)
         t0 = time.time()
+        if VISUAL.search(text):
+            log("route: visual → Claude (en)")
+            brain.say(text + enlang.NOTE + "\n(Это задача для глаз и рисования: используй see / camera / draw / paint, как в правилах.)")
+            return
         ru = enlang.to_russian(text)
         act = router.parse(ru) if ru else None
         if enlang.local_ok(act):
@@ -1576,6 +1588,11 @@ def main() -> None:
             sorry = None
         if sorry:
             ui("answer", sorry)
+            return
+        if VISUAL.search(text):                            # camera, «покажи, куда нажать», drawing: only Claude can (see/camera/draw)
+            log("route: visual → Claude")
+            brain.rec = {"asr": orig, "norm": text, "t0": t0, "tools": [], "fix": note or ""}
+            brain.say(text + extra + "\n(Это задача для глаз и рисования: используй see / camera / draw / paint, как в правилах.)")
             return
         import router
         act = None

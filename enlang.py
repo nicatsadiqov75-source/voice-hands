@@ -10,9 +10,9 @@ WAKE_EN = re.compile(r"^\W*(?:(?:hey|hi|okay|ok|yo)\W+)?(?:claude|cloud|clod|cla
 HINT_EN = "Claude, open YouTube. What time is it? Turn the volume down. Set a timer for five minutes. Close Chrome."
 HALLUCINATION = re.compile(r"thank(?:s| you) for watching|subscribe to|like and subscribe|^\W*you\W*$|subtitles by", re.I)
 EN_WORDS = re.compile(r"\b(?:the|a|an|to|is|it|what|how|open|close|play|stop|turn|set|search|show|send|write|read|my|me|please|"
-                      r"volume|timer|time|weather|music|up|down|for|on|off|and|of|in|this|that|you|i)\b", re.I)
+                      r"volume|timer|time|weather|music|up|down|for|on|off|and|of|in|this|that|you|i|at|look|draw|where|click|picture|photo)\b", re.I)
 CMD_START = re.compile(r"^\W*(?:open|close|play|stop|pause|turn|set|search|google|find|show|send|write|text|message|read|"
-                       r"take|lock|mute|unmute|remind|start|launch|go|scroll|minimize|switch|call|check)\b", re.I)
+                       r"take|lock|mute|unmute|remind|start|launch|go|scroll|minimize|switch|call|check|look|draw|circle|describe|clear)\b", re.I)
 CONTROL = re.compile(r"^\W*(?:stop|cancel|send(?: it)?|yes|no|don't send|continue|go on|speak|be quiet|edit|skip the tour|start the tour)\W*$", re.I)
 QUESTION = re.compile(r"\?|^\W*(?:what|how|when|where|who|why|which|is|are|do|does|can|will)\b", re.I)
 
