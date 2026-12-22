@@ -1535,7 +1535,13 @@ def main() -> None:
         """hands.py tells us where it is about to click (UDP 47811)."""
         import socket
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.bind(("127.0.0.1", 47811))
+        for _ in range(30):                     # the previous copy may still be closing after a restart
+            try:
+                sock.bind(("127.0.0.1", 47811)); break
+            except OSError:
+                time.sleep(1)
+        else:
+            return
         while True:
             data, _ = sock.recvfrom(4096)
             try:

@@ -27,7 +27,7 @@
 2. Дважды нажми `install.bat`. Он:
    - создаст отдельную среду Python в папке `.venv` (твой системный Python не трогается);
    - поставит библиотеки из `requirements.txt`;
-   - спросит про азербайджанский язык (Whisper, ~2 ГБ). Если не нужен — нажми `N`;
+   - спросит про азербайджанский язык (Whisper, ~2 ГБ). Этот же пакет включает вторую проверку слуха, поэтому лучше нажать `Y`, даже если говоришь только по-русски. Без него всё тоже работает, просто слышит чуть хуже;
    - скачает русский голос Silero (145 МБ) и модель отпечатка голоса (25 МБ) в папку `models`;
    - создаст твои личные файлы `personal.json` и `knowledge.md` из примеров;
    - запишет список твоих программ в `apps.json`, чтобы «открой ворд» работало сразу.
@@ -122,7 +122,7 @@ Everything runs on your PC. Takes 15–30 minutes, mostly downloads (~2 GB, ~4 G
 
 **1. Prerequisites:** Windows 10/11; [Python 3.12](https://www.python.org/downloads/) (tick **Add Python to PATH**); [Node.js](https://nodejs.org); Claude Code with a Claude Pro/Max subscription (`npm install -g @anthropic-ai/claude-code`, then run `claude` and log in, no API key needed); a microphone; Google Chrome. An NVIDIA GPU is optional (faster Azerbaijani and Whisper re-check).
 
-**2. Install:** **Code → Download ZIP**, unzip, double-click `install.bat`. It creates a private `.venv`, installs `requirements.txt`, optionally Azerbaijani (Whisper, ~2 GB), downloads the Silero Russian voice and the speaker-ID model into `models`, creates `personal.json` and `knowledge.md` from the examples, and lists your apps in `apps.json`. The GigaAM speech model (~250 MB) downloads on first start.
+**2. Install:** **Code → Download ZIP**, unzip, double-click `install.bat`. It creates a private `.venv`, installs `requirements.txt`, optionally Azerbaijani (Whisper, ~2 GB; the same package powers the Whisper re-check, so `Y` is recommended), downloads the Silero Russian voice and the speaker-ID model into `models`, creates `personal.json` and `knowledge.md` from the examples, and lists your apps in `apps.json`. The GigaAM speech model (~250 MB) downloads on first start.
 
 **3. Personalise `personal.json`:** `owner` (your name), `chrome_profiles` (folder names from `chrome://version`), `places` (your sites, `|` separates synonyms), `music` (favourite artists for “music by mood”), `whatsapp_aliases`, `notify_from`, `voice_lock`. `knowledge.md` is a free-form cheat sheet for Claude.
 
