@@ -48,6 +48,11 @@ def write_mcp_config() -> str:
         py = sys.executable.replace("pythonw.exe", "python.exe")
     cfg = {"mcpServers": {"hands": {"command": py.replace("\\", "/"),
                                     "args": [os.path.join(HERE, "hands.py").replace("\\", "/")]}}}
+    try:                                        # Codex and own MCP servers chosen in the Connections window
+        import connectors
+        cfg["mcpServers"].update({k: v for k, v in connectors.extra_servers().items() if k != "hands"})
+    except Exception:
+        pass
     path = os.path.join(HERE, "mcp.json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(cfg, f)

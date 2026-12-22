@@ -83,6 +83,20 @@
 - Неправильно услышанное слово исправь голосом: «не Вюрсель, а Vercel» — он запомнит.
 - Свои слова и названия можно добавить в `personal.json`: `"hearing_words": ["Vercel", "Figma"]`.
 
+### 5б. Английский язык
+
+Нужен языковой пакет (в `install.bat` ответь **Y**). Скажи: «Hey Claude, open YouTube», «Claude, what time is it?», «Claude, set a timer for five minutes». Простые команды выполняются сразу, остальное делает Claude и отвечает по-английски. Английский голос меняется в `personal.json`: `"voice_en": "en-US-AndrewMultilingualNeural"` (любой голос Edge).
+
+### 5в. Подключения: MCP, коннекторы, скиллы
+
+Кнопка **«Подключения»** на панели (или скажи «открой подключения» / “open connections”) открывает окно:
+- **MCP-серверы и коннекторы Claude Code.** Нажми «Найти всё в Claude Code»: появятся твои MCP-серверы и коннекторы claude.ai (Gmail, Notion, Figma и другие). Отметь те, которыми может пользоваться помощник.
+- **MCP-серверы Codex** из `~/.codex/config.toml`.
+- **Свои MCP-серверы:** имя и команда (`npx -y …`) или URL.
+- **Скиллы и плагины Claude Code:** один переключатель.
+
+«Сохранить» перезапускает Claude помощника с новыми подключениями. Выбор хранится в `connectors.json` (в репозиторий не попадает), секреты не копируются.
+
 ### 6. WhatsApp (по желанию)
 
 Без этого всё остальное работает. Чтобы он читал и отправлял сообщения без кликов, нужен локальный мост [whatsapp-mcp](https://github.com/lharries/whatsapp-mcp):
@@ -134,10 +148,14 @@ Everything runs on your PC. Takes 15–30 minutes, mostly downloads (~2 GB, ~4 G
 - *Wake words:* «Клод», «Брат», “Claude”, «Klod», «Qardaş». After a question from it you can answer without the wake word.
 - *Hearing:* pick the right microphone in Windows sound settings (input level 70–90%); correct a misheard word by voice (“не X, а Y”); add your own terms to `"hearing_words"`.
 
+**5b. English:** needs the language pack (answer **Y** in `install.bat`). Say “Hey Claude, open YouTube”, “Claude, what time is it?”, “Claude, set a timer for five minutes”. Simple commands run instantly; everything else goes to Claude, which answers in English. Change the English voice with `"voice_en"` in `personal.json` (any Edge voice).
+
+**5c. Connections (MCP, connectors, skills):** the **«Подключения»** button on the panel (or say “open connections”) opens a window. Click “Найти всё в Claude Code” to list your Claude Code MCP servers and claude.ai connectors (Gmail, Notion, Figma…), tick the ones the assistant may use; add Codex MCP servers, your own MCP servers (a command or a URL), and switch on Claude Code skills and plugins. “Сохранить” restarts the assistant's Claude with them. Choices live in git-ignored `connectors.json`; no secrets are copied.
+
 **6. WhatsApp (optional):** run the local [whatsapp-mcp](https://github.com/lharries/whatsapp-mcp) bridge (`go run main.go` in `whatsapp-bridge`, scan the QR code under Linked devices). Default store path is `%USERPROFILE%\tools\whatsapp-mcp\whatsapp-bridge\store`; override with `"whatsapp_store"`. It drafts, reads the draft aloud and sends only after «отправь».
 
 **7. Android phone (optional):** ADB over Wi‑Fi; set `"adb"` and `"phone_ip"` in `personal.json`.
 
 **8. Privacy:** personal files (`personal.json`, `knowledge.md`, `contacts.json`, `voiceprint.npy`, `journal.db`, `dialog.jsonl`, logs) stay in the folder and are git-ignored. Only Claude requests, weather, currency, music search and Azerbaijani TTS go online.
 
-**9. Troubleshooting:** check `voice-hands.log` for `voice ready` and `nlu ready`; if `nlu ready` is missing, make sure `claude` works in a terminal and you are logged in.
+**9. Troubleshooting:** 45 s after start the assistant says what is broken (self-check); run `python selfcheck.py` to see it in a terminal. Also check `voice-hands.log` for `voice ready` and `nlu ready`; if `nlu ready` is missing, make sure `claude` works in a terminal and you are logged in.

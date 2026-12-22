@@ -1,7 +1,7 @@
 # Voice Hands
 
 **Голосом управлять компьютером на Windows: без кнопок, на подписке Claude.**
-**Hands-free voice control of a Windows PC with Claude. Russian 🇷🇺 · Azerbaijani 🇦🇿**
+**Hands-free voice control of a Windows PC with Claude. Russian 🇷🇺 · Azerbaijani 🇦🇿 · English 🇬🇧**
 
 [Русский](#русский) · [English](#english) · [Azərbaycanca](#azərbaycanca) · [Установка / Install](INSTALL.md)
 
@@ -28,7 +28,9 @@
 | **Слышит лучше** | второй распознаватель перепроверяет сомнительные фразы и названия. Ошибку можно поправить голосом: «не Вюрсель, а Vercel», он запомнит |
 | **Память и обучение** | помнит прошлые разговоры и факты о тебе. Команду, которую ты повторяешь, учит и потом делает мгновенно. «Не то» — забыть |
 | **Главный — ты** | взял мышь или клавиатуру — он останавливается, «продолжай» — продолжает. F9 или «стоп» — экстренная остановка |
-| **Азербайджанский** | язык определяется сам, отвечает по-азербайджански («Klod», «Qardaş») |
+| **Азербайджанский и английский** | язык определяется сам, отвечает на том же языке («Klod», «Qardaş», «Hey Claude») |
+| **Подключения** | кнопка «Подключения» на панели: дать помощнику MCP-серверы и коннекторы Claude Code (Gmail, Notion, Figma…), MCP из Codex, свои MCP-серверы, скиллы и плагины |
+| **Самопроверка** | через 45 секунд после запуска сам говорит, если что-то не работает: микрофон, Claude Code, интернет, голос |
 
 Распознавание речи (GigaAM v4), голос (Silero), отпечаток голоса и вторая проверка (Whisper, ставится вместе с азербайджанским пакетом) работают на твоём компьютере. В интернет уходят только запросы к Claude, погода, курс, поиск музыки и (если включён азербайджанский) озвучка азербайджанских ответов.
 
@@ -45,7 +47,7 @@
 
 ### Важно
 
-- Это личный проект, а не готовый продукт. Команды на русском и азербайджанском.
+- Это личный проект, а не готовый продукт. Команды на русском, азербайджанском и английском (английский и азербайджанский — с языковым пакетом из `install.bat`).
 - Помощник управляет твоим компьютером. Сообщения уходят только после твоего «отправь», но следи за тем, что он делает.
 - Твои данные (контакты, голос, разговоры, `personal.json`) остаются только на твоём компьютере и в репозиторий не попадают (`.gitignore`).
 
@@ -53,7 +55,7 @@
 
 ## English
 
-Say a wake word («Клод» / “Claude”, «Брат») and a command; the PC does it. No push-to-talk. Commands are in Russian or Azerbaijani.
+Say a wake word (“Claude”, “Hey Claude”, «Клод», «Брат») and a command; the PC does it. No push-to-talk. Commands in **English**, Russian or Azerbaijani (English and Azerbaijani need the language pack offered by `install.bat`).
 
 **Features**
 - **Instant local skills (0.1–0.4 s, no LLM):** apps and sites, YouTube, media keys, volume, brightness, windows, screenshots, timers and reminders, weather, currency rates, calculator, notes, shopping list, world clock, battery, disk, network.
@@ -61,6 +63,8 @@ Say a wake word («Клод» / “Claude”, «Брат») and a command; the P
 - **WhatsApp messages** through a local WhatsApp bridge: it learns your whole address book, finds people by name, surname or the last digits of a number, reads the draft aloud and sends only after you say “send”. You can fix the draft by voice.
 - **Music by mood:** asks how you feel and plays a real hit from a checked library (178 songs: Turkish, Azerbaijani, Russian, English), never the same one twice. “Stop”, “quieter” and “something else” work over loud music.
 - **Voice lock:** learns the owner's voice from the first commands; TV, guests and videos cannot trigger it.
+- **Connections window:** give the assistant your Claude Code MCP servers and claude.ai connectors (Gmail, Notion, Figma…), Codex MCP servers, your own MCP servers, and Claude Code skills and plugins. Button “Подключения” on the panel or say “open connections”.
+- **Start-up self-check:** 45 s after start it tells you plainly if the microphone, Claude Code, the internet or the voice is not working.
 - **Better hearing:** a second recogniser (Whisper) re-checks doubtful phrases; “not X, but Y” teaches it a word.
 - **Memory and learning:** remembers past conversations and facts about you, turns repeated requests into instant macros.
 - **You stay in charge:** touch the mouse or keyboard and it pauses. F9 is an emergency stop.
@@ -81,6 +85,8 @@ Speech recognition (GigaAM v4), speech output (Silero), voiceprint (WeSpeaker) a
 - **Əhvala görə musiqi:** əhvalını soruşur və yoxlanılmış kitabxanadan əsl hit qoşur.
 - **Sənin səsini tanıyır:** televizor və qonaqlar onu işə sala bilməz.
 - **Sən idarə edirsən:** siçana və ya klaviaturaya toxunsan, dayanır.
+- **İngilis dili də:** «Hey Claude, open YouTube».
+- **Qoşulmalar:** paneldəki «Подключения» düyməsi — Claude Code-un MCP serverləri, connector-ları, skill və plugin-ləri.
 
 **Quraşdırma:** Windows 10/11, Python 3.12, Node.js, Claude Code. Sonra `install.bat` → `personal.json` faylını doldur → `start.bat`. Ətraflı: [INSTALL.md](INSTALL.md).
 

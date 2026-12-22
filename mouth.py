@@ -80,6 +80,8 @@ class Mouth:
             import azlang
             import skills2
             latin = not re.search(r"[а-яё]", text, re.I)
+            if latin and getattr(azlang, "LAST", "ru") == "en" and not azlang.is_az_text(text):
+                return azlang.synth(re.sub(r"\s*·\s*[\d.,]+\s*с$", "", text), self.rate, voice=azlang.VOICE_EN)
             if azlang.is_az_text(text) or (latin and (getattr(azlang, "LAST", "ru") == "az" or skills2.reply_lang() != "ru")):
                 return azlang.synth(re.sub(r"\s*·\s*[\d.,]+\s*с$", "", text), self.rate)
         except Exception as e:

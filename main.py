@@ -86,7 +86,13 @@ DOMAIN = re.compile(r"([a-z0-9-]+(?:\s*(?:точка|\.)\s*[a-z0-9-]+)+)", re.I)
 ui_q: "queue.Queue[tuple[str, str]]" = queue.Queue()
 LOG = os.path.join(HERE, "voice-hands.log" if not DRY else "tests/test.log")
 import faulthandler
-_fault = open(os.path.join(HERE, "crash.log"), "a")
+_crash = os.path.join(HERE, "crash.log")
+try:                                        # keep it small: one previous copy, then start fresh
+    if os.path.getsize(_crash) > 5_000_000:
+        os.replace(_crash, _crash + ".old")
+except OSError:
+    pass
+_fault = open(_crash, "a")
 faulthandler.enable(_fault)
 if sys.stdout is None:                      # pythonw: no console
     sys.stdout = sys.stderr = open(os.path.join(HERE, "stderr.log"), "a", encoding="utf-8")
@@ -478,12 +484,22 @@ class Brain:
         if not exe:
             ui("status", "Claude Code не найден.")
             return
+        try:
+            import connectors
+            ca = connectors.claude_args()
+        except Exception as e:
+            log(f"connectors off: {e!r}")
+            ca = {"strict": True, "allowed": [], "tools": [], "sources": "local"}
         cmd = [exe, "-p", "--input-format", "stream-json", "--output-format", "stream-json",
-               "--verbose", "--model", MODEL, "--effort", "low", "--tools", "", "--strict-mcp-config",
+               "--verbose", "--model", MODEL, "--effort", "low", "--tools", ",".join(ca["tools"]),
+               *(["--strict-mcp-config"] if ca["strict"] else []),
                "--mcp-config", __import__("personal").write_mcp_config(),
-               "--allowedTools", "mcp__hands__*", "--setting-sources", "local",
-               "--disable-slash-commands",
+               "--allowedTools", " ".join(["mcp__hands__*", *ca["allowed"], *ca["tools"]]),
+               "--setting-sources", ca["sources"],
+               *([] if ca["tools"] else ["--disable-slash-commands"]),
                "--system-prompt-file", _live_prompt()]
+        if ca["allowed"] or ca["tools"]:
+            log(f"connectors: {' '.join(ca['allowed'] + ca['tools'])}")
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, cwd=HERE,
                                      creationflags=subprocess.CREATE_NO_WINDOW,
@@ -579,6 +595,18 @@ class Brain:
         self.last_text = ""
         ui("answer", "Остановлено.")
         ui("status", "Слушаю · «Клод» или «Брат»")
+        self.start()
+
+    def reload(self) -> None:
+        """New connections chosen: restart our own Claude with them (only when it is idle)."""
+        if self.busy:
+            threading.Timer(5, self.reload).start()
+            return
+        old, self.proc = self.proc, None
+        if old and old.poll() is None:
+            subprocess.run(["taskkill", "/PID", str(old.pid), "/T", "/F"], capture_output=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        log("connections changed: Claude restarted")
         self.start()
 
     def _read(self, proc: subprocess.Popen) -> None:
@@ -1185,6 +1213,34 @@ def main() -> None:
         brain.say(text + "\n\n(Владелец говорит по-азербайджански. Выполни просьбу и ответь ТОЛЬКО по-азербайджански, "
                          "латиницей, одной-двумя короткими фразами. Черновики сообщений — на том языке, на котором он диктует.)")
 
+    def handle_en(text: str, orig: str) -> None:
+        """An English command: simple ones locally (answer in English), the rest to Claude in English."""
+        import telemetry, enlang, router
+        if brain.busy:
+            ui("ignored", "(busy) " + text); return
+        ui("heard", text)
+        t0 = time.time()
+        ru = enlang.to_russian(text)
+        act = router.parse(ru) if ru else None
+        if enlang.local_ok(act):
+            done = quick(ru)
+            if done:
+                say = enlang.answer_ru_to_en(done)
+                telemetry.record(orig, "local", norm=ru, route=LAST["route"], ms=(time.time() - t0) * 1000,
+                                 result=done, ok=not LAST["fail"], fix="en")
+                brain.last_answer = time.time()
+                ui("answer", f"{say} · {time.time() - t0:.1f} с")
+                ui("status", "Ready")
+                return
+        u = understand(text, orig, brain.woke)
+        if u in ("done", "ignored"):
+            telemetry.record(orig if u == "done" else "", "nlu" if u == "done" else "ignored", norm=text, ms=(time.time() - t0) * 1000, fix="en")
+            if u == "ignored":
+                ui("ignored", text)
+            return
+        brain.rec = {"asr": orig, "norm": text, "t0": t0, "tools": [], "fix": "en"}
+        brain.say(text + enlang.NOTE)
+
     def chirp() -> None:
         """A short soft tone: «I heard my name, go on» (no speech, so the microphone stays open)."""
         if mouth.enabled:
@@ -1195,9 +1251,26 @@ def main() -> None:
         import telemetry, azlang
         lang, LANG["now"] = LANG["now"], "ru"
         if typed:
-            lang = "az" if azlang.is_az_text(text) else "ru"
+            import enlang
+            lang = "az" if azlang.is_az_text(text) else "en" if enlang.is_en_text(text) else "ru"
         azlang.LAST = lang
         orig = text
+        if lang == "en":                                   # English: wake word as «Клод», control words as the Russian ones
+            import enlang
+            w = enlang.WAKE_EN.match(text)
+            body = text[w.end():] if w else text
+            ctl = {"stop": "стоп", "cancel": "отмена", "send": "отправь", "send it": "отправь", "yes": "да", "no": "нет",
+                   "don't send": "не отправляй", "read the draft": "прочитай черновик", "be quiet": "молчи",
+                   "speak": "говори", "continue": "продолжай", "go on": "продолжай"}.get(body.strip(" .!?,").lower())
+            if ctl:
+                text = ("Клод, " if w else "") + ctl
+            elif w:
+                text = "Клод, " + body
+        if re.search(r"(?:открой|покажи|настрой)\w*\s+подключени|(?:open|show)\s+(?:the\s+)?connections|bağlantılar\w*\s+aç", text, re.I):
+            ui("heard", text)
+            ui("connect", "")
+            ui("answer", "Открыл окно подключений." if lang != "en" else "Opened the connections window.")
+            return
         if STOP_WORDS.search(text) and len(text.split()) <= 3:
             import waskills
             waskills.EXPECT["c"] = None
@@ -1406,6 +1479,9 @@ def main() -> None:
         if lang == "az":
             handle_az(text, orig)
             return
+        if lang == "en" and not re.search(r"[а-яё]", text, re.I):
+            handle_en(text, orig)
+            return
         text, note = fix.normalize(text, catalog.resolve)
         if note:
             log(f"fixed: {note}")
@@ -1599,8 +1675,9 @@ def main() -> None:
                     ears.last_audio = None                 # a typed test must not be judged by the previous voice
                     ears.fake = msg.get("voice", "")
                     log(f"test text: {msg['text']}")
-                    import azlang
-                    LANG["now"] = "az" if azlang.is_az_text(WAKE.sub("", msg["text"], count=1)) else "ru"
+                    import azlang, enlang
+                    body = WAKE.sub("", msg["text"], count=1)
+                    LANG["now"] = "az" if azlang.is_az_text(body) else "en" if enlang.is_en_text(msg["text"]) else "ru"
                     handle(msg["text"])
                     log("[done]")
             except Exception as e:
@@ -1627,6 +1704,12 @@ def main() -> None:
     notify.start(lambda t: ui("remind", t), lambda: brain.busy or mouth.busy or bool(brain.draft), log)
     import azlang
     azlang.start(log)
+    if not DRY and os.environ.get("VH_TEST") != "1":   # say plainly what is broken instead of staying silent
+        try:
+            import selfcheck
+            selfcheck.start(LOG, lambda: ears, log, lambda t: ui("remind", t))
+        except Exception as e:
+            log(f"selfcheck off: {e!r}")
     if os.environ.get("VH_TEST") == "1":            # self-test input only on demand, never in daily use
         threading.Thread(target=test_port, daemon=True).start()
 
@@ -1650,9 +1733,20 @@ def main() -> None:
     except Exception as e:
         log(f"hotkey off: {e}")
 
+    def open_connections():
+        try:
+            import connectors
+            connectors.window(root, on_save=lambda: threading.Thread(target=brain.reload, daemon=True).start())
+        except Exception as e:
+            log(f"connections window failed: {e!r}")
+    w.on_connect = open_connections
+
     def pump():
         while not ui_q.empty():
             kind, text = ui_q.get()
+            if kind == "connect":
+                open_connections()
+                continue
             if kind == "early":
                 brain.spoke_early = True
                 mouth.say(text)

@@ -104,6 +104,17 @@ def decide(giga_text: str, audio, ru_is_command) -> tuple[str, str]:
             maybe = (secs >= 1.3 and p_az > 0.6 and p_az > 3 * p_ru) or bool(AZ_IN_CYR.search(giga_text))
         else:
             maybe = p_az > p_ru or (lat > 0.5 and p_ru < 0.9) or bool(AZ_IN_CYR.search(giga_text))
+        p_en = d.get("en", 0)
+        if p_en > 0.6 and p_en > 3 * p_ru and p_en > 2 * p_az and secs >= 0.6:   # English: same Whisper, English text
+            import enlang
+            segs, _ = m.transcribe(audio, language="en", beam_size=3, without_timestamps=True,
+                                   initial_prompt=enlang.HINT_EN, condition_on_previous_text=False)
+            en = " ".join(s.text for s in segs).strip()
+            ok = en and not enlang.HALLUCINATION.search(en) and enlang.looks_english(en)
+            _log(f"lang p_en={p_en:.2f} p_ru={p_ru:.2f} -> {'en' if ok else 'ru'} ({time.time() - t0:.2f}s): {en}")
+            if ok:
+                return "en", en
+            return "ru", giga_text
         if not maybe:
             _log(f"lang ru (p_az={p_az:.2f} p_ru={p_ru:.2f} latin={lat:.2f}, {time.time() - t0:.2f}s)")
             return "ru", giga_text
@@ -253,14 +264,17 @@ def answer_ru_to_az(text: str) -> str:
 VOICE_AZ = os.environ.get("VH_AZ_VOICE") or __import__("personal").get("voice_az", "en-US-BrianMultilingualNeural")
 
 
-def synth(text: str, rate: int = 24000):
+VOICE_EN = os.environ.get("VH_EN_VOICE") or __import__("personal").get("voice_en", "en-US-AndrewMultilingualNeural")
+
+
+def synth(text: str, rate: int = 24000, voice: str | None = None):
     """Azerbaijani speech as float32 mono at `rate` (Edge voice, needs internet)."""
     import asyncio, tempfile, subprocess, wave
     import numpy as np
     import edge_tts
     d = tempfile.mkdtemp(prefix="vh_az_")
     mp3, wav = os.path.join(d, "a.mp3"), os.path.join(d, "a.wav")
-    asyncio.run(asyncio.wait_for(edge_tts.Communicate(text, VOICE_AZ, rate="+8%").save(mp3), timeout=6))
+    asyncio.run(asyncio.wait_for(edge_tts.Communicate(text, voice or VOICE_AZ, rate="+8%").save(mp3), timeout=6))
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", mp3, "-ar", str(rate), "-ac", "1", wav],
                    check=True, creationflags=0x08000000)
     w = wave.open(wav)

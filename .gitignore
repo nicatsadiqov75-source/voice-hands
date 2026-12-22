@@ -45,3 +45,4 @@ nlu_mcp.live.json
 outbox.json
 *.bak
 .claude/
+connectors.json

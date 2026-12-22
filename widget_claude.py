@@ -16,9 +16,7 @@ import tkinter as tk
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from widget_glass import BITMAPINFOHEADER, BLENDFUNCTION, FONTS
-
-user32, gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
+from widget_glass import BITMAPINFOHEADER, BLENDFUNCTION, FONTS, gdi32, user32   # typed DLLs
 CLAY = (217, 119, 87)                 # terracotta
 CLAY_L = (236, 158, 128)
 INK = (45, 28, 24, 255)
@@ -64,6 +62,8 @@ def ease(t: float) -> float:
 
 
 class Widget:
+    on_connect = None                    # opens the Connections window (set by main)
+
     def __init__(self, root: tk.Tk, on_text, on_mic, on_stop):
         self.root, self.on_text, self.on_mic, self.on_stop = root, on_text, on_mic, on_stop
         self.state, self.level, self.open = "idle", 0.0, False
@@ -403,7 +403,8 @@ class Widget:
         top = tk.Frame(p, bg="#16161b")
         top.pack(fill="x", padx=int(10 * s), pady=(int(8 * s), 0))
         tk.Label(top, text="Хэнди", bg="#16161b", fg="#e8a080", font=("Segoe UI Semibold", 11)).pack(side="left")
-        for txt, cmd in (("✕", self.root.destroy), ("Стоп", self.on_stop), ("Микрофон", self.on_mic)):
+        for txt, cmd in (("✕", self.root.destroy), ("Стоп", self.on_stop), ("Микрофон", self.on_mic),
+                         ("Подключения", lambda: self.on_connect and self.on_connect())):
             tk.Button(top, text=txt, command=cmd, bg="#202027", fg="#a1a1aa", activebackground="#2a2a32",
                       activeforeground="#fafafa", bd=0, font=("Segoe UI", 9), padx=8).pack(side="right", padx=(6, 0))
         self.box = tk.Text(p, bg="#16161b", fg="#d4d4d8", bd=0, wrap="word", font=("Segoe UI", 10),

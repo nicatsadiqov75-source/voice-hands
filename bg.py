@@ -50,9 +50,16 @@ def run(task: str) -> str:
     prompt_file = os.path.join(HERE, "bg_prompt.md")
     with open(prompt_file, "w", encoding="utf-8") as f:
         f.write(PROMPT.format(owner=personal.get("owner", "владельца")))
-    cmd = [exe, "-p", task, "--output-format", "json", "--model", MODEL, "--tools", TOOLS,
-           "--allowedTools", ALLOWED, "--strict-mcp-config", "--mcp-config", personal.write_mcp_config(),
-           "--setting-sources", "local", "--disable-slash-commands", "--system-prompt-file", prompt_file]
+    try:
+        import connectors
+        ca = connectors.claude_args()
+    except Exception:
+        ca = {"strict": True, "allowed": [], "tools": [], "sources": "local"}
+    cmd = [exe, "-p", task, "--output-format", "json", "--model", MODEL, "--tools", ",".join([TOOLS, *ca["tools"]]).strip(","),
+           "--allowedTools", ",".join([ALLOWED, *ca["allowed"], *ca["tools"]]),
+           *(["--strict-mcp-config"] if ca["strict"] else []), "--mcp-config", personal.write_mcp_config(),
+           "--setting-sources", ca["sources"], *([] if ca["tools"] else ["--disable-slash-commands"]),
+           "--system-prompt-file", prompt_file]
 
     def work():
         t0 = time.time()

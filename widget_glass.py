@@ -9,7 +9,21 @@ import tkinter as tk
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-user32, gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
+# Own DLL objects with full signatures: with the default 32-bit int return type the 64-bit GDI
+# handles got cut, CreateDIBSection failed and every frame hit an access violation (crash.log flood).
+user32, gdi32 = ctypes.WinDLL("user32", use_last_error=True), ctypes.WinDLL("gdi32", use_last_error=True)
+_H = ctypes.c_void_p
+for _f, _res, _args in (
+        (user32.GetDC, _H, [_H]), (user32.ReleaseDC, ctypes.c_int, [_H, _H]),
+        (user32.GetAncestor, _H, [_H, ctypes.c_uint]),
+        (user32.GetWindowLongW, ctypes.c_long, [_H, ctypes.c_int]),
+        (user32.SetWindowLongW, ctypes.c_long, [_H, ctypes.c_int, ctypes.c_long]),
+        (user32.UpdateLayeredWindow, wt.BOOL, [_H, _H, ctypes.c_void_p, ctypes.c_void_p, _H,
+                                               ctypes.c_void_p, wt.DWORD, ctypes.c_void_p, wt.DWORD]),
+        (gdi32.CreateCompatibleDC, _H, [_H]), (gdi32.DeleteDC, wt.BOOL, [_H]),
+        (gdi32.CreateDIBSection, _H, [_H, ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, _H, wt.DWORD]),
+        (gdi32.SelectObject, _H, [_H, _H]), (gdi32.DeleteObject, wt.BOOL, [_H])):
+    _f.restype, _f.argtypes = _res, _args
 FONTS = "C:/Windows/Fonts/"
 COLORS = {
     "idle": (148, 163, 184), "hear": (52, 211, 153), "think": (232, 190, 80),
