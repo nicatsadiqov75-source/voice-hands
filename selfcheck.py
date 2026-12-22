@@ -81,6 +81,62 @@ def start(log_path: str, ears_ref, log, tell, delay: float = 45) -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
+# ------------------------------------------------------------------ nightly self-test
+NIGHT_FILE = os.path.join(HERE, "selftest.txt")
+SANITY = [("который час", "say"), ("открой ютуб", "goto"), ("сделай тише", "volume"), ("громкость 30", "volume"),
+          ("таймер на 5 минут", "x_remind"), ("какая погода", "x_weather"), ("курс доллара", "x_rate"),
+          ("сделай скриншот", "x_shot"), ("закрой хром", "close_app"), ("доброе утро", "x_brief")]
+
+
+def nightly_once(log_path: str) -> list[str]:
+    """Commands still understood the same way + the start-up checks. Returns problems (empty = all good)."""
+    probs = []
+    try:
+        import router, enlang
+        for text, kind in SANITY:
+            a = router.parse(text)
+            if not a or a.kind != kind:
+                probs.append(f"«{text}» → {a.kind if a else 'не понял'}")
+        for text, kind in (("open YouTube", "goto"), ("what time is it", "say"), ("turn the volume down", "volume")):
+            ru = enlang.to_russian(text)
+            a = router.parse(ru) if ru else None
+            if not a or a.kind != kind:
+                probs.append(f"“{text}” → {a.kind if a else 'не понял'}")
+    except Exception as e:
+        probs.append(f"разбор команд упал: {e!r}"[:120])
+    probs += [p for p in check(log_path) if "микрофон не передаёт" not in p]   # at night the mic may sleep
+    with open(NIGHT_FILE, "w", encoding="utf-8") as f:
+        f.write(time.strftime("%Y-%m-%d %H:%M") + "\n" + "\n".join(probs))
+    return probs
+
+
+def last_night() -> str:
+    """For the morning brief: what the night test found (empty when all good or not run)."""
+    try:
+        lines = open(NIGHT_FILE, encoding="utf-8").read().splitlines()
+    except OSError:
+        return ""
+    probs = [l for l in lines[1:] if l.strip()]
+    return ("Ночной самотест нашёл проблемы: " + "; ".join(probs[:3])) if probs else ""
+
+
+def nightly(log_path: str, busy, log, at: str = "03:30") -> None:
+    """Every night at `at` (when idle) run nightly_once and log the result."""
+    def loop():
+        done = ""
+        while True:
+            time.sleep(60)
+            day = time.strftime("%Y-%m-%d")
+            if time.strftime("%H:%M") >= at and done != day and time.localtime().tm_hour < 6 and not busy():
+                done = day
+                try:
+                    p = nightly_once(log_path)
+                    log("nightly self-test: " + ("ok" if not p else " | ".join(p)))
+                except Exception as e:
+                    log(f"nightly self-test failed: {e!r}")
+    threading.Thread(target=loop, daemon=True).start()
+
+
 if __name__ == "__main__":                            # manual run: python selfcheck.py
     ps = check(os.path.join(HERE, "voice-hands.log"))
     print("OK: всё работает" if not ps else "\n".join("- " + p for p in ps))

@@ -124,6 +124,12 @@ def claude_args() -> dict:
             "sources": "user,local" if cfg["skills"] else "local"}
 
 
+def has(*words: str) -> list[str]:
+    """Chosen Claude connectors whose names contain one of `words` («calendar», «gmail»…)."""
+    cfg = load()
+    return [n for n in cfg["claude_mcp"] + cfg["codex_mcp"] + list(cfg["custom"]) if any(w in n.lower() for w in words)]
+
+
 def summary() -> str:
     cfg = load()
     n = len(cfg["claude_mcp"]) + len(cfg["codex_mcp"]) + len(cfg["custom"])

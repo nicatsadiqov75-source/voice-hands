@@ -13,6 +13,7 @@ EN_WORDS = re.compile(r"\b(?:the|a|an|to|is|it|what|how|open|close|play|stop|tur
                       r"volume|timer|time|weather|music|up|down|for|on|off|and|of|in|this|that|you|i)\b", re.I)
 CMD_START = re.compile(r"^\W*(?:open|close|play|stop|pause|turn|set|search|google|find|show|send|write|text|message|read|"
                        r"take|lock|mute|unmute|remind|start|launch|go|scroll|minimize|switch|call|check)\b", re.I)
+CONTROL = re.compile(r"^\W*(?:stop|cancel|send(?: it)?|yes|no|don't send|continue|go on|speak|be quiet|edit|skip the tour|start the tour)\W*$", re.I)
 QUESTION = re.compile(r"\?|^\W*(?:what|how|when|where|who|why|which|is|are|do|does|can|will)\b", re.I)
 
 _N = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
@@ -40,6 +41,9 @@ def to_russian(t: str) -> str | None:
     q = re.sub(r"\s+", " ", q).strip()
     if not q:
         return None
+    if re.fullmatch(r"(?:good morning|morning brief(?:ing)?|daily brief(?:ing)?|what(?:'s| is) my day(?: like)?|"
+                    r"what do i have (?:today|on today)|what's on (?:my schedule )?today|my day)", q):
+        return "сводка"
     if re.fullmatch(r"(?:stop|cancel|enough|never mind|shut up|be quiet)", q):
         return "стоп"
     if re.fullmatch(r"(?:what time is it|what's the time|what is the time|time|current time)", q):
@@ -153,4 +157,4 @@ NOTE = ("\n\n(The owner speaks English. Do what he asks and answer ONLY in Engli
 
 def is_en_text(text: str) -> bool:
     body = WAKE_EN.sub("", text)
-    return looks_english(text) and (len(EN_WORDS.findall(body)) >= 2 or bool(CMD_START.match(body)))
+    return looks_english(text) and (len(EN_WORDS.findall(body)) >= 2 or bool(CMD_START.match(body)) or bool(CONTROL.match(body)))

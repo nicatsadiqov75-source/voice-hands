@@ -53,6 +53,10 @@ def crash_tail() -> str:
 
 
 def main() -> None:
+    import single
+    if not single.claim("VoiceHandsWatchdog"):
+        log("another watchdog is already running: this one exits")
+        return
     pid = start() if "--attach" not in sys.argv else 0
     started, restarts = time.time(), []
     if not pid:                                   # attach to an already running copy

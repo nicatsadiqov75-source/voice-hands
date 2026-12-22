@@ -46,3 +46,5 @@ outbox.json
 *.bak
 .claude/
 connectors.json
+onboarded.flag
+selftest.txt

@@ -214,7 +214,7 @@ def run(a) -> str:
         import executor, router
         done = []
         for it in items:
-            act = router.parse(f"открой {it}")
+            act = router.parse(it) or router.parse(f"открой {it}")   # a command («не беспокой», «включи спокойную музыку») or a place
             if act:
                 executor.run(act)
                 done.append(it)

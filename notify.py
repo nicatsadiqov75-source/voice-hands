@@ -78,6 +78,13 @@ def brief() -> str:
             parts.append(f"В списке покупок {len(items)}")
     except Exception:
         pass
+    try:
+        import selfcheck
+        night = selfcheck.last_night()
+        if night:
+            parts.append(night)
+    except Exception:
+        pass
     return ". ".join(parts) + "."
 
 

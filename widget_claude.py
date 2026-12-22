@@ -63,6 +63,7 @@ def ease(t: float) -> float:
 
 class Widget:
     on_connect = None                    # opens the Connections window (set by main)
+    on_settings = None                   # opens the Settings window (set by main)
 
     def __init__(self, root: tk.Tk, on_text, on_mic, on_stop):
         self.root, self.on_text, self.on_mic, self.on_stop = root, on_text, on_mic, on_stop
@@ -404,7 +405,8 @@ class Widget:
         top.pack(fill="x", padx=int(10 * s), pady=(int(8 * s), 0))
         tk.Label(top, text="Хэнди", bg="#16161b", fg="#e8a080", font=("Segoe UI Semibold", 11)).pack(side="left")
         for txt, cmd in (("✕", self.root.destroy), ("Стоп", self.on_stop), ("Микрофон", self.on_mic),
-                         ("Подключения", lambda: self.on_connect and self.on_connect())):
+                         ("Подключения", lambda: self.on_connect and self.on_connect()),
+                         ("Настройки", lambda: self.on_settings and self.on_settings())):
             tk.Button(top, text=txt, command=cmd, bg="#202027", fg="#a1a1aa", activebackground="#2a2a32",
                       activeforeground="#fafafa", bd=0, font=("Segoe UI", 9), padx=8).pack(side="right", padx=(6, 0))
         self.box = tk.Text(p, bg="#16161b", fg="#d4d4d8", bd=0, wrap="word", font=("Segoe UI", 10),

@@ -97,6 +97,17 @@
 
 «Сохранить» перезапускает Claude помощника с новыми подключениями. Выбор хранится в `connectors.json` (в репозиторий не попадает), секреты не копируются.
 
+### 5г. Настройки, режимы, сводка, обновления
+
+- **Настройки** — кнопка на панели (или «настройки помощника»): всё из `personal.json` в окне, без JSON.
+- **Режимы:** в Настройках строка вида `рабочий: почту, ватсап, не беспокой, включи спокойную музыку`, потом скажи «включи рабочий режим».
+- **Утренняя сводка:** «доброе утро» или «что у меня сегодня». Если в Подключениях отмечены Gmail/Календарь, добавит встречи и важные письма.
+- **Почта и календарь:** «поставь встречу…», «что пришло на почту», «напиши письмо…» — письма только черновиком в почте.
+- **Знакомство:** при первом запуске помощник сам предложит три команды. «Пропусти знакомство» / «начни знакомство».
+- **Обновление:** «Клод, обновись» скачивает последнюю версию с GitHub; личные файлы не трогаются.
+- **Ночной самотест** в 03:30; если что-то сломалось, скажет в утренней сводке.
+- Второй запуск `start.bat` ничего не делает, если помощник уже работает.
+
 ### 6. WhatsApp (по желанию)
 
 Без этого всё остальное работает. Чтобы он читал и отправлял сообщения без кликов, нужен локальный мост [whatsapp-mcp](https://github.com/lharries/whatsapp-mcp):
@@ -151,6 +162,8 @@ Everything runs on your PC. Takes 15–30 minutes, mostly downloads (~2 GB, ~4 G
 **5b. English:** needs the language pack (answer **Y** in `install.bat`). Say “Hey Claude, open YouTube”, “Claude, what time is it?”, “Claude, set a timer for five minutes”. Simple commands run instantly; everything else goes to Claude, which answers in English. Change the English voice with `"voice_en"` in `personal.json` (any Edge voice).
 
 **5c. Connections (MCP, connectors, skills):** the **«Подключения»** button on the panel (or say “open connections”) opens a window. Click “Найти всё в Claude Code” to list your Claude Code MCP servers and claude.ai connectors (Gmail, Notion, Figma…), tick the ones the assistant may use; add Codex MCP servers, your own MCP servers (a command or a URL), and switch on Claude Code skills and plugins. “Сохранить” restarts the assistant's Claude with them. Choices live in git-ignored `connectors.json`; no secrets are copied.
+
+**5d. Settings, modes, brief, updates:** the **«Настройки»** button edits `personal.json` in a window. Modes: a line like `work: mail, whatsapp, do not disturb, calm music`, then say “start work mode”. Morning brief: “good morning” / “what do I have today” — with Gmail/Calendar ticked in Connections it adds meetings and important mail. Mail & calendar by voice (emails are only drafted). A first-run voice tour (“skip the tour” / “start the tour”). “Claude, update yourself” downloads the latest version from GitHub and keeps your personal files. A nightly self-test at 03:30. Starting `start.bat` twice does nothing if it already runs.
 
 **6. WhatsApp (optional):** run the local [whatsapp-mcp](https://github.com/lharries/whatsapp-mcp) bridge (`go run main.go` in `whatsapp-bridge`, scan the QR code under Linked devices). Default store path is `%USERPROFILE%\tools\whatsapp-mcp\whatsapp-bridge\store`; override with `"whatsapp_store"`. It drafts, reads the draft aloud and sends only after «отправь».
 

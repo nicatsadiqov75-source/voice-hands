@@ -85,6 +85,9 @@ DOMAIN = re.compile(r"([a-z0-9-]+(?:\s*(?:точка|\.)\s*[a-z0-9-]+)+)", re.I)
 
 ui_q: "queue.Queue[tuple[str, str]]" = queue.Queue()
 LOG = os.path.join(HERE, "voice-hands.log" if not DRY else "tests/test.log")
+import single
+if not single.claim("VoiceHandsMain" + ("Test" if DRY else "")):
+    sys.exit(0)                                     # already running: a second copy would double memory and the microphone
 import faulthandler
 _crash = os.path.join(HERE, "crash.log")
 try:                                        # keep it small: one previous copy, then start fresh
@@ -113,6 +116,12 @@ LANG = {"now": "ru"}           # language of the phrase the ears just passed on
 
 
 def ui(kind: str, text: str) -> None:
+    if kind in ("answer", "status", "remind"):
+        try:
+            import i18n
+            text = i18n.localize(text)                  # English owner: the assistant's own phrases in English
+        except Exception:
+            pass
     log(f"[{kind}] {text}")
     ui_q.put((kind, text))
     try:
@@ -220,6 +229,9 @@ def early_step(text: str):
         return None
 
 
+BRIEF_HOOK: list = []          # set by main(): fn(local_brief) -> what to say now
+
+
 def quick(text: str, act=None) -> str | None:
     """Return a short report if the command was done locally, else None."""
     import urllib.parse
@@ -237,9 +249,23 @@ def quick(text: str, act=None) -> str | None:
         LAST["route"], LAST["fail"] = (str(act) if act else ""), False
         if act:
             log(f"route: {act}")
+            if act.kind == "x_brief" and BRIEF_HOOK and not DRY:
+                try:
+                    import connectors
+                    if connectors.has("calendar", "gmail", "mail", "outlook"):
+                        r = executor.run(act)
+                        return BRIEF_HOOK[0](r) or r      # Claude adds meetings and mail to the local brief
+                except Exception as e:
+                    log(f"brief+ failed: {e!r}")
             if DRY and not (act.kind == "x_wa" and act.text in ("choice", "write", "again", "other")):
                 return f"[dry] {act}"
             r = executor.run(act)
+            if r and not r.startswith(executor.FAIL):
+                try:
+                    import onboarding
+                    onboarding.progress(act.kind)          # first-run tour: next tip
+                except Exception:
+                    pass
             if r:
                 LAST["fail"] = r.startswith(executor.FAIL)
                 if not LAST["fail"] and _repeatable(act):
@@ -1271,6 +1297,34 @@ def main() -> None:
             ui("connect", "")
             ui("answer", "Открыл окно подключений." if lang != "en" else "Opened the connections window.")
             return
+        try:
+            import onboarding
+            ob = onboarding.control(text, lang)
+        except Exception:
+            ob = None
+        if ob:
+            ui("heard", text)
+            ui("answer", ob)
+            return
+        if re.search(r"^\W*(?:клод\W+|брат\W+)?(?:обновись|обнови\s+себя|проверь\s+обновлени\w*|update\s+yourself|check\s+for\s+updates)\W*$", text, re.I):
+            ui("heard", text)
+            def upd():
+                try:
+                    import updater
+                    r = updater.update(log)
+                except Exception as e:
+                    r = f"Обновление не удалось: {e.__class__.__name__}."
+                ui("answer", r)
+                if r.startswith("Обновил"):
+                    time.sleep(4)
+                    os._exit(3)                            # the watchdog starts the new version
+            threading.Thread(target=upd, daemon=True).start()
+            return
+        if re.search(r"настройки\s+(?:помощника|клода|хэнди)|(?:открой|покажи)\s+(?:свои|твои|мои)\s+настройки|assistant\s+settings|(?:open|show)\s+(?:your|my)\s+settings", text, re.I):
+            ui("heard", text)
+            ui("settings", "")
+            ui("answer", "Открыл окно настроек.")
+            return
         if STOP_WORDS.search(text) and len(text.split()) <= 3:
             import waskills
             waskills.EXPECT["c"] = None
@@ -1708,8 +1762,14 @@ def main() -> None:
         try:
             import selfcheck
             selfcheck.start(LOG, lambda: ears, log, lambda t: ui("remind", t))
+            selfcheck.nightly(LOG, lambda: brain.busy or mouth.busy, log)
         except Exception as e:
             log(f"selfcheck off: {e!r}")
+        try:
+            import onboarding
+            onboarding.start(lambda t: ui("remind", t))
+        except Exception as e:
+            log(f"onboarding off: {e!r}")
     if os.environ.get("VH_TEST") == "1":            # self-test input only on demand, never in daily use
         threading.Thread(target=test_port, daemon=True).start()
 
@@ -1741,11 +1801,34 @@ def main() -> None:
             log(f"connections window failed: {e!r}")
     w.on_connect = open_connections
 
+    def brief_plus(local: str) -> str:
+        """The local morning brief, then Claude reads today's calendar and mail through the chosen connectors."""
+        import azlang
+        en = getattr(azlang, "LAST", "ru") == "en"
+        task = ("Утренняя сводка. Уже сказано владельцу: «" + local + "». Через подключённые инструменты календаря и почты "
+                "найди встречи на сегодня (время, с кем, о чём) и до 3 важных непрочитанных писем за последние 12 часов "
+                "(от кого и о чём, одной фразой). Ничего не создавай, не отвечай и не удаляй. Ответь 2–4 короткими фразами" +
+                (" по-английски." if en else " по-русски.") + " Если инструментов нет или пусто — так и скажи одной фразой.")
+        threading.Thread(target=lambda: (time.sleep(0.3), brain.say(task)), daemon=True).start()
+        return local + (" Checking your calendar and mail…" if en else " Сейчас посмотрю календарь и почту…")
+    BRIEF_HOOK[:] = [brief_plus]
+
+    def open_settings():
+        try:
+            import settings
+            settings.window(root)
+        except Exception as e:
+            log(f"settings window failed: {e!r}")
+    w.on_settings = open_settings
+
     def pump():
         while not ui_q.empty():
             kind, text = ui_q.get()
             if kind == "connect":
                 open_connections()
+                continue
+            if kind == "settings":
+                open_settings()
                 continue
             if kind == "early":
                 brain.spoke_early = True
@@ -1755,8 +1838,9 @@ def main() -> None:
             if kind == "draft":
                 brain.spoke_early = True
                 d = json.loads(text)
-                mouth.say("Черновик готов. Отправить?")
-                w.set("done", "Черновик готов", "«отправь» · «редактируй» · «отмена»")
+                import i18n
+                mouth.say(i18n.localize("Черновик готов. Отправить?"))
+                w.set("done", i18n.localize("Черновик готов"), i18n.localize("Черновик готов · «отправь» · «редактируй» · «отмена»"))
                 w.bubble_until = time.time() + 120 if hasattr(w, "bubble_until") else 0
                 w.add("answer", f"Черновик: «{d['draft'][:120]}»")
                 continue
