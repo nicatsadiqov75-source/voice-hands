@@ -5,6 +5,9 @@
 
 [Русский](#русский) · [English](#english) · [Azərbaycanca](#azərbaycanca) · [Установка / Install](INSTALL.md)
 
+> ⭐ Нравится — поставь звезду · Like it? Star the repo.  
+> 🚀 **Pro** (установщик в один клик, наборы команд, автообновление): нужен? Поставь 👍 [здесь](https://github.com/nicatsadiqov75-source/voice-hands/issues/1) · Want a one-click **Pro** pack? 👍 [here](https://github.com/nicatsadiqov75-source/voice-hands/issues/1)
+
 ---
 
 ## Русский
